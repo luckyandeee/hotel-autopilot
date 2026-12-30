@@ -1,0 +1,25 @@
+{
+  "name": "hotel-autopilot",
+  "version": "1.0.0",
+  "description": "Runs a small hotel by itself: rooms, cleaning, repairs, guest messages and surprises.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.12"
+  },
+  "nodemonConfig": {
+    "watch": ["src", "public"],
+    "ext": "js,html,css",
+    "delay": 300
+  },
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "terminal": "node --env-file=.env src/index.js",
+    "call": "node --env-file=.env src/call.js",
+    "test": "node --test test/hotel.test.js"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.15"
+  }
+}

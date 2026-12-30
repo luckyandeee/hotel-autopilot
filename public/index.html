@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hotel Autopilot</title>
+<link rel="stylesheet" href="/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="/app.css">
+<script src="/vendor/bootstrap.bundle.min.js" defer></script>
+<script src="/app.js" defer></script>
+<!--test--><script src="/test.js" defer></script><!--/test-->
+</head>
+<body>
+<header class="topbar" id="top">
+  <div class="container-fluid py-3 d-flex flex-wrap align-items-center gap-3">
+    <div>
+      <h1 class="h5 mb-0"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#building"/></svg>Hotel Autopilot</h1>
+      <p class="small mb-0 dim" id="phase" role="status">Connecting…</p>
+    </div>
+    <div class="clock" id="clock">--:--</div>
+    <div class="flex-grow-1 day">
+      <div class="progress" role="progressbar" aria-label="Hotel day" title="Hotel day, 06:00 to 22:00"><div class="progress-bar bg-warning" id="progress"></div></div>
+      <div class="d-flex justify-content-between small dim mt-1"><span>06:00</span><span>22:00</span></div>
+    </div>
+    <button type="button" class="btn btn-danger fw-semibold" id="ask-open" hidden></button>
+    <button type="button" class="btn btn-mode" id="sound" role="switch" aria-checked="true">Alert sound</button>
+    <!--test--><div class="btn-group" role="group" aria-label="Mode" id="modes">
+      <button type="button" class="btn btn-mode" id="mode-test" title="Invented guests, nothing reaches the real hotel"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#joystick"/></svg>Test mode</button>
+      <button type="button" class="btn btn-mode" id="mode-live" title="The real hotel, needs your key"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#broadcast"/></svg>Live mode</button>
+    </div><!--/test-->
+    <form id="key-form" class="d-flex flex-wrap gap-2">
+      <!--test--><select id="day" class="form-select w-auto" aria-label="Kind of test day"><option value="normal">Normal day</option><option value="hard">Hard day, everything at once</option><option value="full">Full hotel, one guest cannot get a room</option><option value="own">Only my own tests</option></select><!--/test-->
+      <!--test--><select id="speed" class="form-select w-auto" aria-label="Length of the test day"><option value="12">12 min, like practice</option><option value="30">30 min, like the final run</option><option value="4">4 min, fast</option></select><!--/test-->
+      <input id="key" class="form-control key" type="password" autocomplete="off" placeholder="Paste your hotel key" aria-label="Hotel key">
+      <button id="start" class="btn btn-success fw-semibold"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#play-fill"/></svg><span id="start-text">Start automation</span></button>
+      <button id="stop" type="button" class="btn btn-outline-danger" hidden><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#stop-fill"/></svg>Stop</button>
+    </form>
+  </div>
+</header>
+
+<nav class="jump" aria-label="Go to"><a href="#s-issues"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#exclamation-triangle"/></svg>Issues</a><a href="#s-rooms"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#door-open"/></svg>Rooms</a><a href="#s-arrivals"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#luggage"/></svg>Arrivals</a><a href="#s-messages"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#chat-dots"/></svg>Messages</a><a href="#s-activity"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#clock-history"/></svg>Activity</a><a href="#s-notices"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#megaphone"/></svg>Notices</a><!--test--><a href="#s-score" class="only-test"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#trophy"/></svg>Score</a><!--/test--><div class="phones"><button type="button" id="phone" aria-label="Guest phone" title="Opens a window with the texts each guest receives"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#chat-dots"/></svg><span>Guest<i> phone</i></span><b id="phone-new" hidden></b></button><button type="button" id="staff" aria-label="Staff phone" title="Opens a window with the texts for cleaners, repair person, reception and manager"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#tools"/></svg><span>Staff<i> phone</i></span><b id="staff-new" hidden></b></button></div></nav>
+<main class="container-fluid py-3">
+  <div id="error" class="alert alert-danger" role="alert" hidden></div>
+  <div class="d-flex flex-wrap align-items-center gap-2 column-gap-4 small text-secondary mb-3">
+    <span><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#clock"/></svg>This day ends in <b class="text-body" id="day-left">–</b></span>
+    <span id="net" role="status" hidden></span>
+    <!--test--><span><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#alarm"/></svg>Final run must start in <b class="text-body" id="final-left">–</b></span><!--/test-->
+    <!--test--><label class="d-flex align-items-center gap-2">Final run closes at <input type="datetime-local" class="form-control form-control-sm w-auto" id="final-at"></label><!--/test-->
+  </div>
+  <div class="mb-3 position-relative">
+    <svg class="i find-icon" aria-hidden="true"><use href="/vendor/icons.svg#search"/></svg>
+    <input type="search" id="find" class="form-control form-control-lg" placeholder="Search a guest, booking number, room, comment or message" aria-label="Search guests and rooms" autocomplete="off">
+    <section id="found" class="card mt-2" hidden aria-live="polite"></section>
+  </div>
+  <section id="notice" hidden aria-live="polite"></section>
+  <section id="stats" class="row row-cols-2 row-cols-sm-4 row-cols-xl-8 g-3 mb-3" aria-label="Summary"></section>
+
+  <div class="row g-3">
+<!--test-->    <div class="col-12 only-test" id="s-own"><section class="card"><div class="card-body">
+      <h2 class="h6"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#joystick"/></svg>Your own tests</h2>
+      <p class="small text-secondary mb-2" id="o-hint"></p>
+      <div class="row g-3"><form id="own" class="col-lg-6"><fieldset id="o-fields" class="row g-2" disabled>
+        <label class="small col-sm-6">What happens<select id="o-kind" class="form-select"><option value="message">A guest writes a message</option><option value="notice">The hotel sends a notice</option><option value="booking">A new booking comes in</option><option value="cancel">A guest cancels</option><option value="leave">A guest leaves early</option></select></label>
+        <label class="small col-sm-6" data-for="message cancel leave">Guest<select id="o-guest" class="form-select"></select></label>
+        <label class="small col-12" data-for="message notice">Start from an example<select id="o-example" class="form-select"></select></label>
+        <label class="small col-12" data-for="message notice">Text<textarea id="o-text" class="form-control" rows="3" maxlength="1000"></textarea></label>
+        <label class="small col-sm-6" data-for="booking">Guest name<input id="o-name" class="form-control" maxlength="60" autocomplete="off"></label>
+        <label class="small col-sm-6" data-for="booking">Room type<select id="o-type" class="form-select"><option>single</option><option>double</option><option>family</option></select></label>
+        <label class="small col-12" data-for="booking">Wishes or comment<input id="o-comment" class="form-control" maxlength="500" placeholder="For example: high floor please" autocomplete="off"></label>
+        <label class="small col-12 d-flex align-items-center gap-2" data-for="booking"><input type="checkbox" class="form-check-input m-0" id="o-step">Needs step-free access</label>
+        <label class="small col-sm-6"><span id="o-when">Hotel time, empty means now</span><input type="time" id="o-at" class="form-control" min="06:00" max="21:59"></label>
+        <div class="col-sm-6 d-flex align-items-end"><button class="btn btn-success w-100">Add this test</button></div>
+        <output id="o-out" class="small col-12"></output>
+      </fieldset></form>
+      <div class="col-lg-6"><h3 class="small fw-semibold">Result</h3><div class="scroll short" id="own-list" aria-live="polite"></div></div></div></div></section></div>
+<!--/test-->    <div class="col-12" id="s-issues"><section class="card"><div class="card-body"><div class="d-flex flex-wrap justify-content-between gap-2 mb-1"><h2 class="h6 mb-0"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#exclamation-triangle"/></svg>Issues</h2><div class="btn-group btn-group-sm" role="group" aria-label="Which issues to show" id="issue-filter"><button type="button" class="btn btn-outline-secondary active" data-show="all">All</button><button type="button" class="btn btn-outline-secondary" data-show="open">Not finished</button></div></div><div class="scroll issues" id="issues"></div></div></section></div>
+    <div class="col-lg-8" id="s-rooms"><section class="card h-100"><div class="card-body"><div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><h2 class="h6 mb-0"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#door-open"/></svg>Rooms</h2><div class="legend small"><span class="ready"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#check-circle"/></svg>Ready</span><span class="guest"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#person-fill"/></svg>Guest</span><span class="dirty"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#bucket"/></svg>To clean</span><span class="cleaning"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#stars"/></svg>Cleaning</span><span class="closed"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#lock"/></svg>Closed</span></div></div><div id="room-grid"></div></div></section></div>
+    <div class="col-lg-4"><section class="card h-100"><div class="card-body"><h2 class="h6"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#tools"/></svg>Cleaning and repairs</h2><div id="team"></div></div></section></div>
+    <div class="col-lg-6" id="s-arrivals"><section class="card h-100"><div class="card-body"><h2 class="h6"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#luggage"/></svg>Today's arrivals</h2><div class="scroll" id="arrivals"></div></div></section></div>
+    <div class="col-lg-6" id="s-messages"><section class="card h-100"><div class="card-body"><h2 class="h6"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#chat-dots"/></svg>Guest messages</h2><div class="scroll" id="messages"></div></div></section></div>
+    <div class="col-md-6 col-lg-3"><section class="card h-100"><div class="card-body"><h2 class="h6"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#list-check"/></svg>Still to do</h2><div class="scroll short" id="pending"></div></div></section></div>
+    <div class="col-lg-6 order-md-last order-lg-0" id="s-activity"><section class="card h-100"><div class="card-body">
+      <div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><h2 class="h6 mb-0"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#clock-history"/></svg>What was done</h2><div class="d-flex gap-2"><select id="history-kind" class="form-select form-select-sm w-auto" aria-label="Show only"><option value="">Everything</option><option value="room">Rooms</option><option value="cleaning">Cleaning</option><option value="repair">Repairs</option><option value="message">Messages</option><option value="notice">Notice</option><option value="booking">Guests coming and going</option><option value="person">Done by you</option></select><button type="button" class="btn btn-sm btn-outline-secondary" id="save-log" title="Save this list as a text file"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#download"/></svg>Save</button></div></div>
+      <div class="scroll short" id="history"></div>
+      <!--test--><details class="mt-2"><summary class="small text-secondary">Technical log</summary><div class="scroll short log" id="log"></div></details><!--/test--></div></section></div>
+    <div class="col-md-6 col-lg-3"><section class="card h-100"><div class="card-body"><h2 class="h6"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#hand-index-thumb"/></svg>Step in by hand</h2>
+      <form id="manual" class="d-grid gap-2">
+        <label class="small">Action<select id="m-action" class="form-select"><option value="assign">Give or move to a room</option><option value="clean">Send a cleaner</option><option value="repair">Send the repair person</option></select></label>
+        <label class="small" id="m-guest-row">Guest name or booking number<input id="m-guest" class="form-control" autocomplete="off" list="guest-list"><datalist id="guest-list"></datalist></label>
+        <label class="small">Room<input id="m-room" class="form-control" inputmode="numeric" pattern="[1-4]0[1-5]" title="A room number such as 304" required autocomplete="off"></label>
+        <button class="btn btn-success" id="m-go">Do it now</button><output id="m-out" class="small text-secondary"></output>
+      </form></div></section></div>
+    <div class="col-12 order-last" id="s-notices"><section class="card"><div class="card-body"><h2 class="h6"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#megaphone"/></svg>Notice log</h2><div id="notice-log"></div></div></section></div>
+    <!--test--><div class="col-12 order-last only-test" id="s-score"><section class="card"><div class="card-body">
+      <h2 class="h6"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#trophy"/></svg>Score so far</h2>
+      <p class="small text-secondary">Our own estimate, using the rules and points of the task. The official score is on the test page and can differ.</p>
+      <div id="score"></div></div></section></div><!--/test-->
+  </div>
+</main>
+
+<!-- Opens beside the page, never over it as a block: everything else stays usable. -->
+<aside class="offcanvas offcanvas-end ask" id="ask" tabindex="-1" aria-labelledby="ask-title" data-bs-scroll="true" data-bs-backdrop="false">
+  <div class="offcanvas-header border-bottom"><h2 class="offcanvas-title h5" id="ask-title"><svg class="i" aria-hidden="true"><use href="/vendor/icons.svg#person-raised-hand"/></svg>Needs you</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close, answer later"></button></div>
+  <div class="offcanvas-body"><p class="small text-secondary">The hotel keeps running while you decide.</p><div id="ask-list"></div></div>
+</aside>
+<!-- Dangers: middle of the screen until a person confirms. The rest of the page stays usable. -->
+<div id="danger" class="danger" role="alertdialog" aria-label="Possible danger" hidden></div>
+<div class="toast-container position-fixed bottom-0 start-0 p-3" id="toasts" aria-live="polite"></div>
+</body>
+</html>
